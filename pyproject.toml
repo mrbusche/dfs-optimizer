@@ -5,8 +5,8 @@ description = "DraftKings lineup optimizer using linear programming"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-  "highspy==1.16.0",
-  "pandas==3.1.1",
+  "highspy==1.16.1",
+  "pandas==3.1.2",
   "python-dotenv==1.2.4",
   "pulp==4.3.1",
   "pydantic==2.14.4",
