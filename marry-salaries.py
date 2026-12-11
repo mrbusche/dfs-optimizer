@@ -9,9 +9,10 @@ NAME_ALIASES = {
     'Nick Singleton': 'Nicholas Singleton',
     'Matt Hibner': 'Matthew Hibner',
     'Mitch Tinsley': 'Mitchell Tinsley',
+    'Gregory Desrosiers': 'Greg Desrosiers Jr.',
 }
 
-DK_FILE_PREFIX = 'DraftKings NFL DFS Projections -- Main Slate'
+DK_FILE_PREFIX = 'DraftKings NFL DFS Projections - Main Slate'
 
 SEASON_DFS_PATTERN = 'season-dfs-2026-*.csv'
 VALUE_PER_THOUSAND = {'QB': 3, 'RB': 2, 'WR': 2, 'TE': 2, 'DST': 2}
