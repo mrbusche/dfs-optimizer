@@ -233,72 +233,73 @@ def calculate_lineups(
     lineup_results = []
     previous_lineups = []
 
-    for lineup_num in range(1, MAX_LINEUPS + 1):
-        prob = LpProblem(f'Fantasy_{output_file}_{lineup_num}', LpMaximize)
+    prob = LpProblem(f'Fantasy_{output_file}_1', LpMaximize)
+    player_vars = {
+        pos: prob.add_variable_dicts(f'{pos}_players', players_dict.keys(), cat='Binary')
+        for pos, players_dict in player_data.items()
+    }
 
-        player_vars = {}
-        for pos, players_dict in player_data.items():
-            player_vars[pos] = prob.add_variable_dicts(f'{pos}_players', players_dict.keys(), cat='Binary')
-
-        prob += (
-            lpSum(
-                [
-                    player_data[pos][player][0] * player_vars[pos][player]
-                    for pos in player_vars
-                    for player in player_vars[pos]
-                ]
-            ),
-            'Total_Points',
-        )
-
-        # Salary constraint
-        prob += (
-            lpSum(
-                [
-                    player_data[pos][player][1] * player_vars[pos][player]
-                    for pos in player_vars
-                    for player in player_vars[pos]
-                ]
-            )
-            <= SALARY_CAP,
-            'Salary_Cap',
-        )
-
-        # Enforce lineup constraints (how many players from each position)
-        for pos, count in lineup_dict.items():
-            if pos in player_vars and count > 0:
-                prob += lpSum([player_vars[pos][player] for player in player_vars[pos]]) == count, f'{pos}_constraint'
-
-        # Enforce the base (non-flex) only-use restriction on the flex position: its
-        # required base-count slots must come from the restricted list, while the
-        # remaining flex slot stays open to any player at that position.
-        if flex_position and flex_restriction and flex_position in player_vars:
-            restricted_vars = [
-                player_vars[flex_position][player]
-                for player in player_vars[flex_position]
-                if player in flex_restriction
+    prob += (
+        lpSum(
+            [
+                player_data[pos][player][0] * player_vars[pos][player]
+                for pos in player_vars
+                for player in player_vars[pos]
             ]
-            if restricted_vars:
-                prob += (
-                    lpSum(restricted_vars) >= BASE_POSITION_COUNTS[flex_position],
-                    f'{flex_position}_only_use_base_constraint',
-                )
+        ),
+        'Total_Points',
+    )
 
-        # Enforce must-include players
-        for must_include in params.must_include_players:
-            for pos, position_players in player_vars.items():
-                if must_include in position_players:
-                    prob += position_players[must_include] == 1, f'must_include_{must_include}'
-                    break
+    # Salary constraint
+    prob += (
+        lpSum(
+            [
+                player_data[pos][player][1] * player_vars[pos][player]
+                for pos in player_vars
+                for player in player_vars[pos]
+            ]
+        )
+        <= SALARY_CAP,
+        'Salary_Cap',
+    )
 
-        # Add unique lineup constraints
-        for counter, prev_lineup in enumerate(previous_lineups):
+    # Enforce lineup constraints (how many players from each position)
+    for pos, count in lineup_dict.items():
+        if pos in player_vars and count > 0:
+            prob += lpSum([player_vars[pos][player] for player in player_vars[pos]]) == count, f'{pos}_constraint'
+
+    # Enforce the base (non-flex) only-use restriction on the flex position: its
+    # required base-count slots must come from the restricted list, while the
+    # remaining flex slot stays open to any player at that position.
+    if flex_position and flex_restriction and flex_position in player_vars:
+        restricted_vars = [
+            player_vars[flex_position][player] for player in player_vars[flex_position] if player in flex_restriction
+        ]
+        if restricted_vars:
+            prob += (
+                lpSum(restricted_vars) >= BASE_POSITION_COUNTS[flex_position],
+                f'{flex_position}_only_use_base_constraint',
+            )
+
+    # Enforce must-include players
+    for must_include in params.must_include_players:
+        for pos, position_players in player_vars.items():
+            if must_include in position_players:
+                prob += position_players[must_include] == 1, f'must_include_{must_include}'
+                break
+
+    solver = HiGHS(msg=False)
+
+    for lineup_num in range(1, MAX_LINEUPS + 1):
+        if previous_lineups:
+            prev_lineup = previous_lineups[-1]
             prob += (
                 lpSum([player_vars[pos][player] for pos, player in prev_lineup]) <= len(prev_lineup) - 1,
-                f'unique_lineup_{lineup_num}_{counter}',
+                f'unique_lineup_{lineup_num}_{lineup_num - 2}',
             )
-
-        prob.solve(HiGHS(msg=False))
+            prob.resolve()
+        else:
+            prob.solve(solver)
 
         current_lineup_players = [
             (pos, player)
