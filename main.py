@@ -435,7 +435,7 @@ def generate_lineup_files(
     print(combined_df_print.to_string(index=False, header=False))
 
 
-if __name__ == '__main__':
+def main() -> None:
     start_time = time.time()
     file_name = Path(os.getenv('FILE_NAME') or 'draftkings.csv')
 
@@ -471,3 +471,7 @@ if __name__ == '__main__':
     end_time = time.time()
 
     print(f'Total execution time: {end_time - start_time:.2f} seconds')
+
+
+if __name__ == '__main__':
+    main()

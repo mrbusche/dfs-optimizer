@@ -10,7 +10,11 @@ This project use `uv`, [Installing uv](https://docs.astral.sh/uv/getting-started
 
 `uv sync`
 
-`python main.py`
+`uv run dfs-optimizer`
+
+Other standalone scripts can still be run with Python through uv, for example:
+
+`uv run python marry-salaries.py`
 
 The input file defaults to `draftkings.csv`. To use a different file, set
 `FILE_NAME` in a `.env` file, for example `FILE_NAME=custom.csv`.
